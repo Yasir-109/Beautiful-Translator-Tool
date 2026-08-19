@@ -88,11 +88,9 @@
 @keyframes key-in {
   from {
     opacity: 0;
-    transform: translateY(14px);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
   }
 }
 
@@ -102,6 +100,13 @@
 
 .key-in {
   animation: key-in 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Rotated blocks rasterize text on a transformed layer — keep tilt, sharpen rendering. */
+.tilt-block {
+  backface-visibility: hidden;
+  -webkit-font-smoothing: subpixel-antialiased;
+  -moz-osx-font-smoothing: auto;
 }
 
 @media (prefers-reduced-motion: reduce) {

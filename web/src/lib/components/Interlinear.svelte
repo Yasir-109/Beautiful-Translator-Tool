@@ -48,7 +48,8 @@
     <div class="key-in" style:animation-delay={`${c * 70}ms`}>
       {#if cluster.marked}
         <div
-          class="relative grid w-fit gap-x-6 gap-y-3 transition-transform hover:rotate-0 {tilt}"
+          class="tilt-block relative grid w-fit transform-gpu gap-x-6 gap-y-3 transition-transform
+                 hover:rotate-0 {tilt}"
           style:grid-template-columns="repeat({cluster.words.length}, max-content)"
         >
           <div
@@ -84,7 +85,7 @@
               <div class="font-script text-xl leading-none text-ink">
                 {word.translation || "—"}
               </div>
-              <div class="mt-1 text-[9px] font-bold tracking-[0.1em] text-ink/40 uppercase">
+              <div class="mt-1 text-[9px] font-bold tracking-[0.1em] text-ink/50 uppercase">
                 {tagLine(word)}
               </div>
             </div>
@@ -99,17 +100,17 @@
             onclick={() => onSelect(active ? null : word.index)}
             onmouseenter={() => onSelect(word.index)}
             onfocus={() => onSelect(word.index)}
-            class="flex cursor-pointer flex-col gap-3 text-start transition-transform
-                   hover:rotate-0 {tilt}"
+            class="tilt-block flex transform-gpu cursor-pointer flex-col gap-3 text-start
+                   transition-transform hover:rotate-0 {tilt}"
           >
             <div class="relative rounded-xl border border-border bg-card p-4 shadow-key md:p-6">
               <span class="font-display text-3xl text-ink md:text-4xl">{word.word}</span>
             </div>
             <div class="px-2">
-              <div class="font-script text-xl leading-none text-ink/60">
+              <div class="font-script text-xl leading-none text-ink/70">
                 {word.translation || "—"}
               </div>
-              <div class="mt-1 text-[9px] font-bold tracking-[0.1em] text-ink/40 uppercase">
+              <div class="mt-1 text-[9px] font-bold tracking-[0.1em] text-ink/50 uppercase">
                 {tagLine(word)}
               </div>
             </div>

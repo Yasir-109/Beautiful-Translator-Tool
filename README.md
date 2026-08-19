@@ -143,4 +143,5 @@ server/   Bun + Elysia API, provider router, analysis, cache
 web/      SvelteKit frontend
 DESIGN.md Visual system and the direction it was built to
 PRODUCT.md What the product is and what it refuses to do
+FEATURES.md Wanted work that is not built yet (library, review, capture)
 ```
