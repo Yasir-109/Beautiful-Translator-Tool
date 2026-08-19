@@ -1,57 +1,15 @@
-import { createClient, type Client } from "@libsql/client";
 import { createHash } from "node:crypto";
-import { mkdir } from "node:fs/promises";
-import { dirname } from "node:path";
-import { config } from "../config";
+import { getDb, initDatabase } from "../db";
 import type { TranslationResult } from "../types";
 
-let client: Client | null = null;
-let ready: Promise<void> | null = null;
-
-/** Same file-backed API as Turso; set DATABASE_URL to a libsql:// URL to switch. */
-async function connect(): Promise<Client> {
-  if (client) return client;
-
-  if (config.database.url.startsWith("file:")) {
-    await mkdir(dirname(config.database.url.replace("file:", "")), { recursive: true });
-  }
-  client = createClient({
-    url: config.database.url,
-    ...(config.database.authToken ? { authToken: config.database.authToken } : {}),
-  });
-  return client;
-}
-
-export function initCache(): Promise<void> {
-  ready ??= (async () => {
-    const db = await connect();
-    await db.execute(`
-      CREATE TABLE IF NOT EXISTS translations (
-        id TEXT PRIMARY KEY,
-        sourceLanguage TEXT NOT NULL,
-        targetLanguage TEXT NOT NULL,
-        sourceText TEXT NOT NULL,
-        engine TEXT NOT NULL,
-        result TEXT NOT NULL,
-        createdAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-        hits INTEGER NOT NULL DEFAULT 1
-      )
-    `);
-    await db.execute(
-      `CREATE INDEX IF NOT EXISTS idx_source_target ON translations(sourceLanguage, targetLanguage)`,
-    );
-    await db.execute(`CREATE INDEX IF NOT EXISTS idx_created ON translations(createdAt DESC)`);
-  })();
-
-  return ready;
-}
+export const initCache = initDatabase;
 
 /**
  * Bump when the analysis output changes shape or quality. Together with the
  * engine name this means a cached row is only ever served to the code that
  * produced it — otherwise a glossing fix stays invisible behind old rows.
  */
-const ANALYSIS_VERSION = 2;
+const ANALYSIS_VERSION = 6;
 
 export const cacheKey = (text: string, source: string, target: string, engine: string) =>
   createHash("sha256")
@@ -61,8 +19,8 @@ export const cacheKey = (text: string, source: string, target: string, engine: s
 
 export async function readCache(id: string): Promise<TranslationResult | null> {
   try {
-    await initCache();
-    const db = await connect();
+    await initDatabase();
+    const db = await getDb();
     const { rows } = await db.execute({
       sql: "SELECT result FROM translations WHERE id = ? LIMIT 1",
       args: [id],
@@ -80,8 +38,8 @@ export async function readCache(id: string): Promise<TranslationResult | null> {
 
 export async function writeCache(id: string, result: TranslationResult): Promise<void> {
   try {
-    await initCache();
-    const db = await connect();
+    await initDatabase();
+    const db = await getDb();
     await db.execute({
       sql: `INSERT INTO translations (id, sourceLanguage, targetLanguage, sourceText, engine, result)
             VALUES (?, ?, ?, ?, ?, ?)
@@ -112,8 +70,8 @@ export interface CacheEntry {
 
 export async function recentTranslations(limit = 12): Promise<CacheEntry[]> {
   try {
-    await initCache();
-    const db = await connect();
+    await initDatabase();
+    const db = await getDb();
     const { rows } = await db.execute({
       sql: `SELECT id, sourceLanguage, targetLanguage, sourceText, result, hits, createdAt
             FROM translations ORDER BY createdAt DESC LIMIT ?`,

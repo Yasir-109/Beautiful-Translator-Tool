@@ -23,6 +23,7 @@ Saved Translations ──► Saved Words ──┬──► Quiz on saved words
                                      └──► Anki-like review
 OCR ──► Screen capture (still) ──► Screen capture (live / recording)
 Saved Words / breakdown ──► Voice (transcription display, then playback)
+Word alignment (de⇄en) ──► Idiom discovery (unknown MWEs, not the seed list)
 ```
 
 OCR and the library can proceed in parallel. Live capture is last: it is a
@@ -38,13 +39,14 @@ text + languages + engine). It is not a user’s library. Saved items must be
 a separate store, keyed by the person (or this browser) and never evicted
 because a cache version bumped.
 
-Default assumption until we decide otherwise: **no accounts**. Persist
-locally (IndexedDB or the same libSQL file behind new tables). Sync /
-multi-device is a later question, not a blocker for v1.
+Default assumption until we decide otherwise: **no accounts**. Persist in
+the same local libSQL file as the engine cache (`server/data/translations.db`),
+in separate `saved_translations` and `saved_words` tables. Turso is a later
+swap of `DATABASE_URL`, not a v1 requirement.
 
 ### Saved translations
 
-**Status:** wanted
+**Status:** shipped (2026-08-19, desk + `/library/translations`)
 
 Keep a sentence the user actually cares about, with the full breakdown
 attached: word cards, lexical notes, interpretation, language pair, date.
@@ -58,7 +60,7 @@ attached: word cards, lexical notes, interpretation, language pair, date.
 
 ### Saved words
 
-**Status:** wanted
+**Status:** shipped (2026-08-19, desk + `/library/words`)
 
 Lift a token (or an idiom span) off a breakdown into a personal lexicon.
 
@@ -69,6 +71,28 @@ Lift a token (or an idiom span) off a breakdown into a personal lexicon.
 - The list is the source of truth for Quiz and Anki-like review.
 
 **Open:** one card per surface form, or merge inflections under a lemma?
+
+---
+
+## Analysis
+
+### Idiom discovery
+
+**Status:** wanted  
+**Depends on:** word alignment (the leftover span); a source of *meaning* for that span
+
+The dashed box and lexical note are the product's way of saying *this is not the sum of its parts*. That is only trustworthy when we can name the unit and explain it.
+
+What exists today is a **seed lookup**, not discovery: `server/src/data/idioms.ts` (~42 hand-written entries) matches ordered stems in the token stream. Known lines (*nur Bahnhof verstehen*, *spill the beans*) box correctly. Anything not in that list is invisible — including most real speech. A MyMemory n-gram probe was tried as a detector and rejected: it boxed ordinary prepositional phrases and invented glosses (`RED THROUGH`).
+
+The academically sound path, still unbuilt:
+
+- Cards stay literal (IGT). Alignment already shows when a span has no target counterpart.
+- Treat that leftover as a **candidate** multi-word expression, not as an idiom yet.
+- Attach meaning only from a real idiom lexicon, a confirmed LLM note, or a human — never from a translation-memory fragment.
+- Grow `idioms.ts` as a curated layer, or swap in a proper MWE resource (Wiktionary/Wiktextract idiom dumps, MAGPIE, German `Redewendungen`) the same way the lemma table is a seed.
+
+**Open:** free-path lexicon vs LLM-only for unknown idioms? Span the whole formula (*Wie geht es Ihnen*) or only the non-compositional core?
 
 ---
 
@@ -239,4 +263,31 @@ These are likely to come up; they are **not** committed:
 
 ## Shipped
 
-_(none yet)_
+- **Saved translations** — 2026-08-19. Keep this line on the interpretation
+  card; Library drawer reopens the full breakdown. Local libSQL, not the
+  engine cache.
+- **Saved words** — 2026-08-19. Bookmark on a word card (hover), or Keep on a
+  lexical note. Idiom spans save as one entry. Blank glosses stay blank.
+- **Contextual word alignment (German ⇄ English)** — 2026-08-20. Replaced
+  isolated translation-memory lookups (checked after the fact against the
+  sentence's own translation via string matching) with local embedding-based
+  word alignment — a word's gloss is now the piece of the sentence's own
+  translation that actually corresponds to it, not a decontextualized guess.
+  Falls back to a small bundled lemma dictionary, then the old heuristic, then
+  blank. See `README.md` → "How a word's meaning is chosen."
+
+**Open, honestly scoped:**
+
+- Japanese, Arabic, Spanish, French still run the original isolated-lookup
+  heuristic. Alignment itself is multilingual and should generalize with
+  little extra work; the blocker is the lemma-dictionary layer per language —
+  Japanese needs a real dictionary source (JMDict is the natural fit),
+  Arabic needs a root-and-pattern morphological analyzer, not suffix rules.
+- PanLex was evaluated as an online multi-sense dictionary fallback and is
+  not wired in — its documented API host does not currently resolve. The
+  provider interface in `lexicon.ts` is ready for whatever replaces it.
+- The bundled German↔English lemma dictionary is a seed (~50 lemmas), not
+  comprehensive. Coverage gaps show up as a blank gloss, which is correct
+  behavior, but real accuracy work now means growing that table.
+- **Idiom coverage is a seed lookup, not discovery.** `idioms.ts` matches
+  known entries; unknown MWEs are listed under Analysis → Idiom discovery.

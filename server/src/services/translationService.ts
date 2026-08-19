@@ -2,8 +2,17 @@ import { config } from "../config";
 import type { IdiomInsight, TranslateRequest, TranslationResult, WordGloss } from "../types";
 import { detectLanguage } from "../utils/languageDetect";
 import { getLanguage, isRtl, isSupported } from "../utils/languages";
-import { tokenize, wordsOf } from "../utils/tokenize";
-import { buildGlosses, detectPhrases, findIdioms, tagWord } from "./analysisService";
+import { tokenize, wordsOf, type Token } from "../utils/tokenize";
+import {
+  alignGlosses,
+  buildGlosses,
+  constrainGlosses,
+  detectPhrases,
+  findIdioms,
+  isAlignedPair,
+  sentenceInitials,
+  tagWord,
+} from "./analysisService";
 import { cacheKey, readCache, writeCache } from "./cacheService";
 import { activeProviders, routeTranslation } from "./providers";
 
@@ -65,9 +74,16 @@ export async function translate(request: TranslateRequest): Promise<TranslationR
 
   // An analysing engine already returned glosses; the dictionary still gets
   // merged in because its cultural notes are hand-written and better sourced.
-  const wordByWord: WordGloss[] = routed.wordByWord?.length
+  let wordByWord: WordGloss[] = routed.wordByWord?.length
     ? routed.wordByWord
     : await buildGlosses(tokens, source, target);
+
+  if (!routed.analyzed) {
+    wordByWord = await constrainGlosses(wordByWord, routed.fullTranslation, tokens, source, target);
+    if (isAlignedPair(source, target)) {
+      wordByWord = await alignGlosses(wordByWord, tokens, text, routed.fullTranslation, source, target);
+    }
+  }
 
   const idioms = mergeIdioms(dictionaryIdioms, routed.idioms ?? []);
 
@@ -92,7 +108,7 @@ export async function translate(request: TranslateRequest): Promise<TranslationR
     input: text,
     fullTranslation: routed.fullTranslation,
     alternativeTranslations: routed.alternativeTranslations ?? [],
-    wordByWord: fillMissingTags(wordByWord, source),
+    wordByWord: fillMissingTags(wordByWord, source, tokens),
     phrases,
     idioms,
     confidence: routed.confidence ?? "medium",
@@ -127,14 +143,16 @@ function mergeIdioms(dictionary: IdiomInsight[], generated: IdiomInsight[]): Idi
 }
 
 /** An analysing engine may skip tags; the closed-class tables can still supply them. */
-function fillMissingTags(glosses: WordGloss[], source: string): WordGloss[] {
-  return glosses.map((gloss, position) => {
+function fillMissingTags(glosses: WordGloss[], source: string, tokens: Token[]): WordGloss[] {
+  const initials = sentenceInitials(tokens);
+  return glosses.map((gloss) => {
     if (gloss.tags.length > 0 && gloss.pos !== "word") return gloss;
-    const fallback = tagWord(gloss.word, source, position === 0);
+    const fallback = tagWord(gloss.word, source, initials.get(gloss.index) ?? false);
     return {
       ...gloss,
       pos: gloss.pos && gloss.pos !== "word" ? gloss.pos : fallback.pos,
       tags: gloss.tags.length > 0 ? gloss.tags : fallback.tags,
+      translation: gloss.translation || fallback.gloss || "",
     };
   });
 }

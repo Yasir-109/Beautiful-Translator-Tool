@@ -11,6 +11,10 @@ build/
 # Local cache database
 server/data/
 
+# Downloaded local embedding model (alignment aligner), regenerated on first run
+server/.cache/
+.npm-cache/
+
 # Screenshot review harness
 .review/node_modules/
 .review/shots/

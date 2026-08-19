@@ -60,6 +60,12 @@ const de: GrammarProfile = {
     ja: ["part", ["AFF"], "yes"], nein: ["part", ["NEG"], "no"], mal: ["part", ["MOD"], "just / once"],
     doch: ["part", ["MOD"], "though / yet"], wohl: ["part", ["MOD"], "probably"],
     eben: ["part", ["MOD"], "just / precisely"], halt: ["part", ["MOD"], "just / simply"],
+    wie: ["adv", ["Q"], "how"], wo: ["adv", ["Q"], "where"], wann: ["adv", ["Q"], "when"],
+    warum: ["adv", ["Q"], "why"],
+    gut: ["adj", [], "good"], gute: ["adj", ["F"], "good"], guten: ["adj", ["ACC"], "good"],
+    gutes: ["adj", ["N"], "good"], guter: ["adj", ["M"], "good"],
+    schön: ["adj", [], "beautiful / nice"], schönen: ["adj", ["ACC"], "beautiful / nice"],
+    ihnen: ["pron", ["DAT", "FORM/3PL"], "you [formal] / them"],
   },
   suffixes: [
     [/(?:heit|keit|ung|schaft|tum|nis)$/i, "noun", ["F"]],

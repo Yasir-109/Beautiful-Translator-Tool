@@ -1,12 +1,15 @@
 <script lang="ts">
-  import { ApiError, fetchLanguages, translate } from "$lib/api";
+  import { ApiError, fetchLanguages, fetchSavedLines, fetchSavedWords, forgetLine, forgetWord, keepLine, keepWord, openSavedLine, translate } from "$lib/api";
   import Apparatus from "$lib/components/Apparatus.svelte";
+  import DeskLead from "$lib/components/DeskLead.svelte";
   import InputLine from "$lib/components/InputLine.svelte";
   import Interlinear from "$lib/components/Interlinear.svelte";
+  import Library from "$lib/components/Library.svelte";
   import LoadingLine from "$lib/components/LoadingLine.svelte";
   import Masthead from "$lib/components/Masthead.svelte";
-  import { buildApparatus } from "$lib/markings";
-  import type { Language, TranslationResult } from "$lib/types";
+  import { draftFingerprint, draftFromSelection, lineFingerprint, wordFingerprint } from "$lib/library";
+  import { buildApparatus, type ApparatusEntry } from "$lib/markings";
+  import type { KeepWordDraft, Language, SavedTranslationSummary, SavedWordRecord, TranslationResult } from "$lib/types";
 
   const MAX_CHARS = 500;
 
@@ -69,10 +72,38 @@
   let selected = $state<number | null>(null);
   let inFlight: AbortController | null = null;
 
+  let libraryOpen = $state(false);
+  let savedLines = $state<SavedTranslationSummary[]>([]);
+  let savedWords = $state<SavedWordRecord[]>([]);
+  let libraryError = $state<string | null>(null);
+  let keeping = $state(false);
+
   const apparatus = $derived(result ? buildApparatus(result) : []);
   const activeSample = $derived(
     SAMPLES.find((sample) => sample.text === (live ? text : result?.input))?.text ?? null,
   );
+  const lineKept = $derived.by(() => {
+    if (!result) return false;
+    const print = lineFingerprint(result);
+    return savedLines.some((line) => line.fingerprint === print);
+  });
+  const keptLineId = $derived.by(() => {
+    if (!result) return null;
+    const print = lineFingerprint(result);
+    return savedLines.find((line) => line.fingerprint === print)?.id ?? null;
+  });
+  const libraryCount = $derived(savedLines.length + savedWords.length);
+
+  function draftAt(index: number) {
+    if (!result) return null;
+    return draftFromSelection(result, apparatus, index, keptLineId);
+  }
+
+  function wordKept(index: number) {
+    const draft = draftAt(index);
+    if (!draft) return false;
+    return savedWords.some((word) => word.fingerprint === draftFingerprint(draft));
+  }
 
   $effect(() => {
     try {
@@ -89,7 +120,21 @@
       .catch(() => {
         /* keep defaults */
       });
+
+    refreshLibrary();
   });
+
+  async function refreshLibrary() {
+    try {
+      const [lines, wordList] = await Promise.all([fetchSavedLines(), fetchSavedWords()]);
+      savedLines = lines.entries;
+      savedWords = wordList.entries;
+      libraryError = null;
+    } catch (caught) {
+      libraryError =
+        caught instanceof ApiError ? caught.message : "The library could not be reached.";
+    }
+  }
 
   function focusComposer() {
     document.getElementById("sentence")?.focus();
@@ -134,6 +179,90 @@
     }
     if (live && text) run(text);
   }
+
+  async function saveLine() {
+    if (!result || keeping || lineKept) return;
+    keeping = true;
+    try {
+      await keepLine(result);
+      await refreshLibrary();
+    } catch (caught) {
+      error = caught instanceof ApiError ? caught.message : "Could not keep that line.";
+    } finally {
+      keeping = false;
+    }
+  }
+
+  async function saveAt(index: number) {
+    const draft = draftAt(index);
+    if (!draft || wordKept(index)) return;
+    await saveDraft(draft);
+  }
+
+  async function saveDraft(draft: KeepWordDraft) {
+    if (keeping) return;
+    keeping = true;
+    try {
+      await keepWord(draft);
+      await refreshLibrary();
+    } catch (caught) {
+      error = caught instanceof ApiError ? caught.message : "Could not keep that word.";
+    } finally {
+      keeping = false;
+    }
+  }
+
+  async function saveEntry(entry: ApparatusEntry) {
+    if (!result) return;
+    await saveDraft({
+      kind: entry.kind,
+      source: entry.headword,
+      gloss: entry.meaning,
+      sourceLanguage: result.sourceLanguage,
+      targetLanguage: result.targetLanguage,
+      span: entry.span ?? null,
+      parentSentence: result.input,
+      parentId: keptLineId,
+    });
+  }
+
+  function entryKept(headword: string, kind: string) {
+    if (!result) return false;
+    const print = wordFingerprint(result.sourceLanguage, result.targetLanguage, kind as KeepWordDraft["kind"], headword);
+    return savedWords.some((word) => word.fingerprint === print);
+  }
+
+  async function openLine(id: string) {
+    try {
+      const { entry } = await openSavedLine(id);
+      result = entry.result;
+      live = true;
+      text = entry.result.input;
+      selected = null;
+      libraryOpen = false;
+      error = null;
+    } catch (caught) {
+      libraryError = caught instanceof ApiError ? caught.message : "Could not open that line.";
+    }
+  }
+
+  async function dropLine(id: string) {
+    try {
+      await forgetLine(id);
+      await refreshLibrary();
+    } catch (caught) {
+      libraryError = caught instanceof ApiError ? caught.message : "Could not forget that line.";
+    }
+  }
+
+  async function dropWord(id: string) {
+    try {
+      await forgetWord(id);
+      await refreshLibrary();
+    } catch (caught) {
+      libraryError = caught instanceof ApiError ? caught.message : "Could not forget that word.";
+    }
+  }
 </script>
 
 <div class="min-h-screen bg-background p-6 pb-44 text-ink md:p-12">
@@ -145,6 +274,8 @@
     onSample={(sample) => run(sample)}
     onCompose={compose}
     onTargetChange={changeTarget}
+    onLibrary={() => (libraryOpen = true)}
+    libraryCount={libraryCount}
   />
 
   <main class="relative mx-auto max-w-6xl">
@@ -153,6 +284,8 @@
              blur-3xl"
     ></div>
 
+    <DeskLead visible={!live && !busy} />
+
     {#if busy}
       <LoadingLine />
     {:else if result}
@@ -160,9 +293,20 @@
         {result}
         apparatus={apparatus}
         {selected}
+        {keeping}
+        {wordKept}
         onSelect={(index) => (selected = index)}
+        onKeep={saveAt}
       />
-      <Apparatus {result} entries={apparatus} />
+      <Apparatus
+        {result}
+        entries={apparatus}
+        {lineKept}
+        {keeping}
+        onKeepLine={saveLine}
+        onKeepEntry={saveEntry}
+        {entryKept}
+      />
     {/if}
   </main>
 
@@ -173,5 +317,16 @@
     {error}
     onInput={(next) => (text = next)}
     onSubmit={() => run()}
+  />
+
+  <Library
+    open={libraryOpen}
+    lines={savedLines}
+    words={savedWords}
+    error={libraryError}
+    onClose={() => (libraryOpen = false)}
+    onOpenLine={openLine}
+    onForgetLine={dropLine}
+    onForgetWord={dropWord}
   />
 </div>

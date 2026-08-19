@@ -64,3 +64,50 @@ export interface Marking {
   siglum: string;
   kind: "phrase" | Register;
 }
+
+export type SavedWordKind = "word" | "phrase" | Register;
+
+export interface SavedTranslationSummary {
+  id: string;
+  fingerprint: string;
+  sourceLanguage: string;
+  targetLanguage: string;
+  sourceText: string;
+  fullTranslation: string;
+  createdAt: string;
+}
+
+export interface SavedTranslationRecord extends SavedTranslationSummary {
+  result: TranslationResult;
+}
+
+export interface SavedWordRecord {
+  id: string;
+  fingerprint: string;
+  kind: SavedWordKind;
+  source: string;
+  gloss: string;
+  pos: string;
+  tags: string[];
+  phonetic: string;
+  sourceLanguage: string;
+  targetLanguage: string;
+  span: [number, number] | null;
+  parentSentence: string;
+  parentId: string | null;
+  createdAt: string;
+}
+
+export interface KeepWordDraft {
+  kind: SavedWordKind;
+  source: string;
+  gloss?: string;
+  pos?: string;
+  tags?: string[];
+  phonetic?: string;
+  sourceLanguage: string;
+  targetLanguage: string;
+  span?: [number, number] | null;
+  parentSentence?: string;
+  parentId?: string | null;
+}

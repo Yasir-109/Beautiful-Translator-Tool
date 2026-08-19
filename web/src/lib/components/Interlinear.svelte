@@ -1,4 +1,5 @@
 <script lang="ts">
+  import KeepMark from "$lib/components/KeepMark.svelte";
   import { KIND_DOT, type ApparatusEntry } from "$lib/markings";
   import type { TranslationResult, WordGloss } from "$lib/types";
 
@@ -6,10 +7,13 @@
     result: TranslationResult;
     apparatus: ApparatusEntry[];
     selected: number | null;
+    keeping: boolean;
+    wordKept: (index: number) => boolean;
     onSelect: (index: number | null) => void;
+    onKeep: (index: number) => void;
   }
 
-  let { result, apparatus, selected, onSelect }: Props = $props();
+  let { result, apparatus, selected, keeping, wordKept, onSelect, onKeep }: Props = $props();
 
   const TILTS = ["-rotate-1", "rotate-2", "-rotate-2", "rotate-1", "-rotate-1"];
 
@@ -44,6 +48,7 @@
   {#each clusters as cluster, c (cluster.words[0]!.index)}
     {@const tilt = TILTS[cluster.words[0]!.index % TILTS.length]}
     {@const siglum = siglumAt(cluster.words.at(-1)!.index)}
+    {@const spanIndex = cluster.words[0]!.index}
 
     <div class="key-in" style:animation-delay={`${c * 70}ms`}>
       {#if cluster.marked}
@@ -53,7 +58,7 @@
           style:grid-template-columns="repeat({cluster.words.length}, max-content)"
         >
           <div
-            class="relative col-span-full grid grid-cols-subgrid items-end rounded-3xl
+            class="group relative col-span-full grid grid-cols-subgrid items-end rounded-3xl
                    border-2 border-dashed border-acid/60 bg-acid/30 px-4 py-4 md:px-6 md:py-6"
           >
             {#each cluster.words as word (word.index)}
@@ -62,19 +67,26 @@
                 type="button"
                 data-word-block
                 onclick={() => onSelect(active ? null : word.index)}
-                onmouseenter={() => onSelect(word.index)}
                 onfocus={() => onSelect(word.index)}
                 class="cursor-pointer text-start font-display text-3xl leading-none text-ink
-                       md:text-4xl"
+                       md:text-4xl {active
+                  ? 'underline decoration-acid decoration-2 underline-offset-8'
+                  : ''}"
               >
                 {word.word}
               </button>
             {/each}
+            <KeepMark
+              kept={wordKept(spanIndex)}
+              busy={keeping}
+              label={cluster.words.map((word) => word.word).join(" ")}
+              onKeep={() => onKeep(spanIndex)}
+            />
             {#if siglum}
               <span
-                class="absolute -top-3 -right-3 flex size-8 items-center justify-center
-                       rounded-full font-script text-lg text-background italic shadow-lg
-                       {KIND_DOT[siglum.kind]}"
+                class="pointer-events-none absolute -top-3 -right-3 z-20 flex size-8 items-center
+                       justify-center rounded-full font-script text-lg text-background italic
+                       shadow-lg {KIND_DOT[siglum.kind]}"
               >
                 {siglum.siglum}
               </span>
@@ -94,17 +106,27 @@
       {:else}
         {#each cluster.words as word (word.index)}
           {@const active = selected === word.index}
-          <button
-            type="button"
-            data-word-block
-            onclick={() => onSelect(active ? null : word.index)}
-            onmouseenter={() => onSelect(word.index)}
-            onfocus={() => onSelect(word.index)}
-            class="tilt-block flex transform-gpu cursor-pointer flex-col gap-3 text-start
-                   transition-transform hover:rotate-0 {tilt}"
-          >
-            <div class="relative rounded-xl border border-border bg-card p-4 shadow-key md:p-6">
-              <span class="font-display text-3xl text-ink md:text-4xl">{word.word}</span>
+          <div class="tilt-block flex transform-gpu flex-col gap-3 transition-transform hover:rotate-0 {tilt}">
+            <div
+              class="group relative rounded-xl border border-border bg-card shadow-key
+                     {active ? 'border-acid' : ''}"
+            >
+              <button
+                type="button"
+                data-word-block
+                onclick={() => onSelect(active ? null : word.index)}
+                onfocus={() => onSelect(word.index)}
+                class="w-full cursor-pointer p-4 text-start font-display text-3xl text-ink
+                       md:p-6 md:text-4xl"
+              >
+                {word.word}
+              </button>
+              <KeepMark
+                kept={wordKept(word.index)}
+                busy={keeping}
+                label={word.word}
+                onKeep={() => onKeep(word.index)}
+              />
             </div>
             <div class="px-2">
               <div class="font-script text-xl leading-none text-ink/70">
@@ -114,7 +136,7 @@
                 {tagLine(word)}
               </div>
             </div>
-          </button>
+          </div>
         {/each}
       {/if}
     </div>

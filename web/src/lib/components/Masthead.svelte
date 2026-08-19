@@ -12,9 +12,11 @@
     activeSample: string | null;
     languages: Language[];
     target: string;
+    libraryCount: number;
     onSample: (text: string) => void;
     onCompose: () => void;
     onTargetChange: (code: string) => void;
+    onLibrary: () => void;
   }
 
   let {
@@ -25,6 +27,8 @@
     onSample,
     onCompose,
     onTargetChange,
+    onLibrary,
+    libraryCount,
   }: Props = $props();
 
   let dark = $state(false);
@@ -34,7 +38,7 @@
   });
 </script>
 
-<nav class="mx-auto mb-16 max-w-6xl md:mb-20">
+<nav class="mx-auto mb-10 max-w-6xl md:mb-12">
   <div class="flex items-center justify-between gap-4">
     <a href="/" class="group flex min-w-0 items-center gap-4 no-underline">
       <span
@@ -93,6 +97,18 @@
             <path d="M13.2 10.2A5.6 5.6 0 0 1 5.8 2.8a5.6 5.6 0 1 0 7.4 7.4Z" />
           {/if}
         </svg>
+      </button>
+
+      <button
+        type="button"
+        onclick={onLibrary}
+        class="cursor-pointer text-[10px] font-bold tracking-[0.2em] text-ink/40 uppercase
+               hover:text-ink"
+      >
+        Library
+        {#if libraryCount > 0}
+          <span class="ml-1 text-ink">{libraryCount}</span>
+        {/if}
       </button>
 
       <button

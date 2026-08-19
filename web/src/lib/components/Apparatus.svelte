@@ -5,9 +5,14 @@
   interface Props {
     result: TranslationResult;
     entries: ApparatusEntry[];
+    lineKept: boolean;
+    keeping: boolean;
+    onKeepLine: () => void;
+    onKeepEntry: (entry: ApparatusEntry) => void;
+    entryKept: (headword: string, kind: string) => boolean;
   }
 
-  let { result, entries }: Props = $props();
+  let { result, entries, lineKept, keeping, onKeepLine, onKeepEntry, entryKept }: Props = $props();
 
   const CONFIDENCE = {
     high: "Confidence 98%",
@@ -48,6 +53,15 @@
                 >
                   [{entry.kind}]
                 </span>
+                <button
+                  type="button"
+                  onclick={() => onKeepEntry(entry)}
+                  disabled={keeping || entryKept(entry.headword, entry.kind)}
+                  class="ml-3 cursor-pointer align-middle text-[10px] font-bold tracking-wider
+                         text-ink/40 uppercase hover:text-ink disabled:opacity-40"
+                >
+                  {entryKept(entry.headword, entry.kind) ? "Kept" : "Keep"}
+                </button>
               </h3>
               {#if entry.literal}
                 <p class="mb-4 font-script text-xl text-ink/50">
@@ -87,6 +101,15 @@
         <span class="px-2 py-1 text-[10px] font-bold tracking-tighter text-ink/40 uppercase">
           {method}
         </span>
+        <button
+          type="button"
+          onclick={onKeepLine}
+          disabled={keeping || lineKept}
+          class="ml-auto cursor-pointer rounded-full px-2 py-1 text-[10px] font-bold
+                 tracking-tighter text-ink uppercase hover:bg-ink/5 disabled:opacity-40"
+        >
+          {lineKept ? "Kept" : "Keep this line"}
+        </button>
       </div>
     </div>
     <div

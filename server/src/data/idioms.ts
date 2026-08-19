@@ -19,6 +19,27 @@ export const IDIOMS: IdiomEntry[] = [
   // ---------------------------------------------------------------- German
   {
     lang: "de",
+    phrase: "Guten Morgen",
+    match: ["guten", "morgen"],
+    literal: "good morning",
+    meaning: "A morning greeting. Morgen here is the noun 'morning', not the adverb 'tomorrow'.",
+    context:
+      "German capitalises nouns, so the greeting always writes Morgen. The same letters lowercase — or first in a sentence like 'Morgen komme ich' — mean tomorrow.",
+    alternatives: { en: ["good morning"], ja: ["おはよう"], ar: ["صباح الخير"] },
+    register: "colloquial",
+  },
+  {
+    lang: "de",
+    phrase: "Wie geht es Ihnen",
+    match: ["wie", "geht", "es"],
+    literal: "how goes it to you",
+    meaning: "How are you? — the formal greeting (Ihnen). Informal speech uses 'Wie geht's dir?'.",
+    context: "A fixed formula; translating geht as 'walking' or Ihnen as 'them' is the isolated-dictionary trap.",
+    alternatives: { en: ["how are you?", "how do you do?"], ja: ["お元気ですか"], ar: ["كيف حالكم"] },
+    register: "colloquial",
+  },
+  {
+    lang: "de",
     phrase: "nur Bahnhof verstehen",
     match: ["versteh", "nur", "bahnhof"],
     literal: "to understand only train station",

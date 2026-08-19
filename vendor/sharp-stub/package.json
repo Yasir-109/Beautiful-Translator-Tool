@@ -1,0 +1,7 @@
+{
+  "name": "sharp",
+  "version": "0.32.6",
+  "description": "No-op stand-in for sharp. This app only uses @xenova/transformers for text embeddings, never image decoding, and sharp's native binary cannot build in this environment. Swap the real package back in if a future feature needs image processing.",
+  "main": "index.js",
+  "type": "commonjs"
+}

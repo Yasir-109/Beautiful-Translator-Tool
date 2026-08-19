@@ -1,6 +1,7 @@
 /**
- * One authored moment: the row arms. Keys pop in left to right, then the
- * chase light (a yellow edge) runs the length of the first bank.
+ * Wait-state handwriting: SVG strokes draw left to right, then lift.
+ * Adapted from anime.js createDrawable (`draw: ['0 0', '0 1', '1 1']`).
+ * Card entrance stays the result moment.
  */
 
 type Anime = typeof import("animejs");
@@ -50,6 +51,29 @@ export async function composeLine(root: HTMLElement): Promise<void> {
       delay: stagger(80, { start: keys.length * step * 0.45 + 160 }),
     });
   }
+}
+
+export async function writeStrokes(root: SVGSVGElement): Promise<() => void> {
+  const lines = [...root.querySelectorAll<SVGGeometryElement>(".stroke")];
+  if (lines.length === 0) return () => {};
+
+  if (reducedMotion()) {
+    for (const line of lines) {
+      line.style.strokeDasharray = "none";
+      line.style.strokeDashoffset = "0";
+    }
+    return () => {};
+  }
+
+  const { animate, svg, stagger } = await load();
+  const animation = animate(svg.createDrawable(lines), {
+    draw: ["0 0", "0 1", "1 1"],
+    ease: "inOutQuad",
+    duration: 2200,
+    delay: stagger(140, { start: 80 }),
+    loop: true,
+  });
+  return () => animation.pause();
 }
 
 export async function runCaret(element: HTMLElement): Promise<() => void> {
