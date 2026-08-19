@@ -1,0 +1,19 @@
+{
+  "name": "beautiful-translator",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Interlinear translation: every word glossed, phrases and idioms explained in context.",
+  "scripts": {
+    "install:all": "cd server && bun install && cd ../web && bun install",
+    "dev": "bun run --filter '*' dev",
+    "dev:server": "cd server && bun run dev",
+    "dev:web": "cd web && bun run dev",
+    "build": "cd web && bun run build",
+    "check": "cd server && bun run check && cd ../web && bun run check",
+    "smoke": "cd server && bun scripts/smoke.ts"
+  },
+  "workspaces": ["server", "web"],
+  "dependencies": {
+    "playwright": "^1.62.1"
+  }
+}

@@ -1,0 +1,26 @@
+node_modules/
+.env
+.env.*
+!.env.example
+
+# SvelteKit
+.svelte-kit/
+build/
+.vercel/
+
+# Local cache database
+server/data/
+
+# Screenshot review harness
+.review/node_modules/
+.review/shots/
+
+.DS_Store
+*.log
+
+DESIGN.md
+PRODUCT.md
+
+.impeccable/
+design-system/
+.review/

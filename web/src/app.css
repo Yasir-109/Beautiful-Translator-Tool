@@ -1,0 +1,115 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-4xl: calc(var(--radius) + 16px);
+
+  --font-display: "Bricolage Grotesque", "Noto Sans JP", "Noto Sans Arabic", ui-sans-serif, sans-serif;
+  --font-sans: "Red Hat Text", "Noto Sans JP", "Noto Sans Arabic", ui-sans-serif, sans-serif;
+  --font-script: "Caveat", cursive;
+  --font-ui: var(--font-sans);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-acid: var(--acid);
+  --color-coral: var(--coral);
+  --color-violet: var(--violet);
+  --color-amber: var(--amber);
+  --color-border: var(--border);
+  --color-mute: var(--muted-foreground);
+
+  --shadow-key: 0 10px 30px -15px oklch(0 0 0 / 0.22);
+  --shadow-lift: 0 24px 60px -30px oklch(0 0 0 / 0.3);
+}
+
+:root {
+  --radius: 1rem;
+
+  --background: oklch(0.985 0.006 85);
+  --foreground: oklch(0.21 0.006 285);
+  --card: oklch(1 0 0);
+  --ink: oklch(0.21 0.006 285);
+  --muted-foreground: oklch(0.45 0.01 285);
+  --border: oklch(0.21 0.006 285 / 0.1);
+  --acid: oklch(0.95 0.22 118);
+  --coral: oklch(0.71 0.16 20);
+  --violet: oklch(0.67 0.18 295);
+  --amber: oklch(0.77 0.16 70);
+  color-scheme: light;
+}
+
+.dark {
+  --background: oklch(0.19 0.012 85);
+  --foreground: oklch(0.97 0.006 85);
+  --card: oklch(0.24 0.012 85);
+  --ink: oklch(0.97 0.006 85);
+  --muted-foreground: oklch(0.72 0.015 85);
+  --border: oklch(0.97 0.006 85 / 0.12);
+  --acid: oklch(0.93 0.2 118);
+  --coral: oklch(0.76 0.16 20);
+  --violet: oklch(0.76 0.16 295);
+  --amber: oklch(0.82 0.15 70);
+  color-scheme: dark;
+}
+
+@layer base {
+  html {
+    background-color: var(--background);
+  }
+
+  body {
+    min-height: 100dvh;
+    background-color: var(--background);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background-color: var(--acid);
+    color: var(--ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--acid);
+    outline-offset: 3px;
+  }
+}
+
+@keyframes key-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@utility key-in {
+  animation: key-in 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.key-in {
+  animation: key-in 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
